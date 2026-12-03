@@ -46,6 +46,7 @@ export class Game {
     this.lastLit = -1;
     this.message = ''; this.messageT = 0;
     this.resultsAt = 0;
+    this.freezeCountdown = false;
     this.time = 0;
     this.trackName = 'Ember Coast — Hook Circuit';
     this.buildAttract();
@@ -118,6 +119,7 @@ export class Game {
   }
 
   update(dt) {
+    if (this.frozen) { this.input.endFrame(); return; }
     this.time += dt;
     if (this.messageT > 0) this.messageT -= dt;
     const inp = this.input;
@@ -125,7 +127,7 @@ export class Game {
     if (this.phase === 'menu') {
       this.stepCars(dt, null);
       this.renderer.updateCamera(this.player, 'overview', dt);
-      if (inp.pressed('Enter') || this.menuClick('START RACE')) { this.audio.ensure(); this.toSelect(); }
+      if (inp.pressed('enter') || this.menuClick('START RACE')) { this.audio.ensure(); this.toSelect(); }
       if (this.menuClick('MOUSE STEER')) this.input.mouseSteer = !this.input.mouseSteer;
       if (this.menuClick('SOUND')) this.audio.toggleMute();
       inp.endFrame();
@@ -144,15 +146,14 @@ export class Game {
         }
       }
       if (inp.clickedRect(64, 580, 340, 56)) { this.reverse = !this.reverse; this.audio.beep(520, 0.08); }
-      if (inp.clickedRect(424, 580, 300, 56) || inp.pressed('Enter')) { this.audio.ensure(); this.startRace(); }
-      if (inp.pressed('Escape')) this.toMenu();
+      if (inp.clickedRect(424, 580, 300, 56) || inp.pressed('enter')) { this.audio.ensure(); this.startRace(); }
+      if (inp.pressed('escape')) this.toMenu();
       inp.endFrame();
       return;
     }
 
     if (this.phase === 'countdown') {
-      const prev = this.countdownT;
-      this.countdownT -= dt;
+      if (!this.freezeCountdown) this.countdownT -= dt;
       const lit = this.lightsLit();
       if (lit !== this.lastLit) { this.audio.ensure(); this.audio.countdownTick(lit); this.lastLit = lit; }
       if (this.countdownT <= 0) {
@@ -164,21 +165,21 @@ export class Game {
       }
       this.renderer.updateCamera(this.player, this.cameraMode, dt);
       if (this.cameraLock) this.applyCameraLock();
-      if (inp.pressed('Escape')) this.toMenu();
+      if (inp.pressed('escape')) this.toMenu();
       inp.endFrame();
       return;
     }
 
     if (this.phase === 'race' || this.phase === 'results') {
-      if (inp.pressed('p') || inp.pressed('P')) this.phase = this.phase === 'race' ? 'paused' : 'race';
-      if (inp.pressed('c') || inp.pressed('C')) this.cameraMode = this.cameraMode === 'chase' ? 'overview' : 'chase';
-      if (inp.pressed('u') || inp.pressed('U')) this.audio.toggleMute();
-      if (inp.pressed('r') || inp.pressed('R')) { this.startRace(); inp.endFrame(); return; }
-      if (inp.pressed('Escape')) { this.toMenu(); inp.endFrame(); return; }
+      if (inp.pressed('p')) this.phase = this.phase === 'race' ? 'paused' : 'race';
+      if (inp.pressed('c')) this.cameraMode = this.cameraMode === 'chase' ? 'overview' : 'chase';
+      if (inp.pressed('u')) this.audio.toggleMute();
+      if (inp.pressed('r')) { this.startRace(); inp.endFrame(); return; }
+      if (inp.pressed('escape')) { this.toMenu(); inp.endFrame(); return; }
       if (this.phase === 'race') this.stepRace(dt);
       else {
         this.stepCars(dt, null);
-        if (inp.pressed('Enter')) this.startRace();
+        if (inp.pressed('enter')) this.startRace();
       }
       this.renderer.updateCamera(this.player, this.cameraMode, dt);
       if (this.cameraLock) this.applyCameraLock();
@@ -187,7 +188,7 @@ export class Game {
     }
 
     if (this.phase === 'paused') {
-      if (inp.pressed('p') || inp.pressed('P') || inp.pressed('Escape')) this.phase = 'race';
+      if (inp.pressed('p') || inp.pressed('escape')) this.phase = 'race';
       inp.endFrame();
       return;
     }
@@ -320,6 +321,11 @@ export class Game {
     if (!this._shotDone && this.shotName) {
       this._shotDone = true;
       stageShot(this, this.shotName);
+      // Freeze the staged pose: the screenshot harness waits ~1.8 s before
+      // shooting, and without this the cars coast on with no input — the
+      // cover's 242 km/h would decay to ~97 and the drift car would slide
+      // off the road into the sand.
+      this.frozen = true;
     }
     this.update(dt);
     this.draw();

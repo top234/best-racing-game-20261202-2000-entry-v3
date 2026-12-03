@@ -5,21 +5,21 @@
 export const PLAYER_CARS = [
   {
     id: 'pantai-gt', name: 'PANTAI GT', tag: 'Top speed',
-    desc: 'Long-nose sunset coupe. Fastest on the straights, laziest in the hairpin.',
+    desc: 'Long-nose sunset coupe. Fastest on the straights.',
     color: '#ff5a3c', dark: '#a12718', accent: '#ffd166',
     topSpeed: 800, accel: 500, grip: 0.86, turn: 2.35, shape: 'gt',
     top: 5, gripStat: 3, accelStat: 3,
   },
   {
     id: 'karang-r', name: 'KARANG R', tag: 'Grip',
-    desc: 'Short, wide, planted. Corners like it is on rails; gives away straight speed.',
+    desc: 'Short, wide, planted. Corners like it is on rails.',
     color: '#2ec4b6', dark: '#0f6f68', accent: '#e8fff8',
     topSpeed: 730, accel: 560, grip: 1.18, turn: 2.9, shape: 'grip',
     top: 3, gripStat: 5, accelStat: 4,
   },
   {
     id: 'ombak-s', name: 'OMBAK S', tag: 'Acceleration',
-    desc: 'Featherweight dart. Explodes off the line and out of every corner.',
+    desc: 'Featherweight dart. Explodes off the line.',
     color: '#ffd166', dark: '#a97b12', accent: '#ff5a3c',
     topSpeed: 760, accel: 720, grip: 0.98, turn: 2.6, shape: 'dart',
     top: 4, gripStat: 4, accelStat: 5,

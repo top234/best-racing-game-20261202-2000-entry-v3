@@ -154,20 +154,19 @@ export function drawCarSelect(ctx, W, H, state, ui) {
     ctx.fillStyle = fg; ctx.fillText(def.name, x + cardW / 2, y + 200);
     ctx.font = '700 17px system-ui, sans-serif';
     ctx.fillStyle = sel ? '#5a3d00' : def.accent; ctx.fillText(def.tag.toUpperCase(), x + cardW / 2, y + 226);
-    statBar(ctx, 'TOP SPEED', def.top, x + 24, y + 258, cardW - 48, fg);
-    statBar(ctx, 'GRIP', def.gripStat, x + 24, y + 296, cardW - 48, fg);
-    statBar(ctx, 'ACCEL', def.accelStat, x + 24, y + 334, cardW - 48, fg);
+    statBar(ctx, 'TOP SPEED', def.top, x + 24, y + 252, cardW - 48, fg);
+    statBar(ctx, 'GRIP', def.gripStat, x + 24, y + 288, cardW - 48, fg);
+    statBar(ctx, 'ACCEL', def.accelStat, x + 24, y + 324, cardW - 48, fg);
     ctx.font = '400 15px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillStyle = sel ? '#3a2a00' : '#d8cdb8';
-    wrapText(ctx, def.desc, x + cardW / 2, y + 368, cardW - 36, 18);
+    wrapText(ctx, def.desc, x + cardW / 2, y + 352, cardW - 36, 18);
   });
   // Direction toggle + track map, bottom row.
   const dirY = 580;
   drawButton(ctx, 64, dirY, 340, 56, 'TRACK: ' + (state.reverse ? 'REVERSE ⟲' : 'NORMAL ⟳'), ui.hoverDir);
   drawButton(ctx, 424, dirY, 300, 56, 'START RACE ▶', ui.hoverStart);
-  smallText(ctx, 'Reverse runs the hook backwards — new braking points everywhere.', 744, dirY + 36, 16);
+  smallText(ctx, 'Reverse runs the hook backwards.', 744, dirY + 36, 16);
   drawMinimap(ctx, W - 266, dirY - 14, 230, 150, state);
-  smallText(ctx, '7 named corners · 3 boost pads · 3 laps', W - 266, dirY + 152, 15, '#ffe9c4');
 }
 
 function statBar(ctx, label, value, x, y, w, fg) {

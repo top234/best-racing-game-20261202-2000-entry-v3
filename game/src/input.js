@@ -9,11 +9,12 @@ export class Input {
     this.canvas = canvas;
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
-      this.keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
-      this._pressed.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+      const k = e.key.toLowerCase();
+      this.keys.add(k);
+      this._pressed.add(k);
     });
     window.addEventListener('keyup', (e) => {
-      this.keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+      this.keys.delete(e.key.toLowerCase());
     });
     this._pressed = new Set();
     canvas.addEventListener('mousemove', (e) => {

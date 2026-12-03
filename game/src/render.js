@@ -19,8 +19,7 @@ function makeDecor(track, rng) {
     palms.push({ x, y, s: 0.8 + rng() * 0.5, r: rng() * Math.PI * 2 });
   }
   for (let i = 0; i < 6; i++) {
-    const a = 0.4 + i * 0.5;
-    tents.push({ x: 620 + Math.cos(a) * 130, y: 1620 + Math.sin(a) * 26, c: ['#ff5a3c', '#2ec4b6', '#ffd166'][i % 3] });
+    tents.push({ x: 820 + i * 62, y: 1435 + (i % 2) * 18, c: ['#ff5a3c', '#2ec4b6', '#ffd166'][i % 3] });
   }
   return { palms, tents };
 }
@@ -108,15 +107,15 @@ export class Renderer {
     ctx.fillStyle = '#2a7f9e';
     ctx.fillRect(1050, 60, 1000, 300);
     ctx.fillStyle = '#2f8fb0';
-    ctx.fillRect(0, 1630, WORLD_W, 170);
-    // Lagoon inside the hook.
+    ctx.fillRect(0, 1660, WORLD_W, 140);
+    // Lagoon in the middle of the ring.
     ctx.fillStyle = '#3a9ab5';
-    ctx.beginPath(); ctx.ellipse(1750, 580, 300, 120, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(1500, 900, 280, 130, 0, 0, Math.PI * 2); ctx.fill();
     // Wave lines that drift with time.
     ctx.strokeStyle = 'rgba(255,255,255,0.35)';
     ctx.lineWidth = 3;
     for (let i = 0; i < 5; i++) {
-      const y = 1680 + i * 22;
+      const y = 1700 + i * 20;
       ctx.beginPath();
       for (let x = 0; x <= WORLD_W; x += 40) ctx.lineTo(x, y + Math.sin(x * 0.02 + time * 1.4 + i) * 4);
       ctx.stroke();
@@ -188,7 +187,8 @@ export class Renderer {
       ctx.restore();
     }
     // Bay Bridge rails where the top straight crosses the sea.
-    const b0 = t.samples[Math.floor(0.55 * t.count)], b1 = t.samples[Math.floor(0.64 * t.count)];
+    const bridge = t.corners.find((c) => c.name === 'BAY BRIDGE');
+    const b0 = t.samples[(bridge.idx - 30 + t.count) % t.count], b1 = t.samples[(bridge.idx + 30) % t.count];
     ctx.strokeStyle = '#8a6b4a'; ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(b0.x + b0.nx * (ROAD_HALF + 8), b0.y + b0.ny * (ROAD_HALF + 8));
@@ -234,7 +234,8 @@ export class Renderer {
   // cars, so a car passing under it is briefly hidden — it reads as a tunnel.
   drawTunnelBeam(ctx) {
     const t = this.track;
-    const s = t.samples[Math.floor(0.84 * t.count)];
+    const tunnel = t.corners.find((c) => c.name === 'TEROWONGAN TEBING');
+    const s = t.samples[tunnel.idx];
     ctx.save();
     ctx.translate(s.x, s.y); ctx.rotate(s.ang);
     ctx.fillStyle = '#8d7d6b';
@@ -249,7 +250,7 @@ export class Renderer {
     ctx.restore();
     // Cliff faces flanking the road just before the beam.
     ctx.fillStyle = 'rgba(141,125,107,0.9)';
-    const s2 = t.samples[Math.floor(0.845 * t.count)];
+    const s2 = t.samples[(tunnel.idx + 5) % t.count];
     ctx.save(); ctx.translate(s2.x, s2.y); ctx.rotate(s2.ang);
     ctx.fillRect(-70, -ROAD_HALF - 34, 56, 22);
     ctx.fillRect(-70, ROAD_HALF + 12, 56, 22);

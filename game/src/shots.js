@@ -6,9 +6,8 @@
 import { stepCar } from './physics.js';
 import { aiInput, gridSlot } from './ai.js';
 
-const SPACING = 8734 / 528; // px per sample, matches the built track
-
 function placeOnTrack(game, car, sampleIdx, speed, lateral = 0) {
+  const SPACING = game.track.length / game.track.count; // px per sample
   const s = game.track.samples[((sampleIdx % game.track.count) + game.track.count) % game.track.count];
   car.x = s.x + s.nx * lateral;
   car.y = s.y + s.ny * lateral;
@@ -36,6 +35,8 @@ function runSteps(game, steps, playerInput) {
 // ~240 km/h just past the finish line, the pack right behind, HUD on.
 function stageCover(game) {
   game.startRace();
+  game.phase = 'race';
+  game.countdownT = 0;
   const p = game.player;
   placeOnTrack(game, p, 42, 780, -10);
   p.totalProg = 700; p.prog = 700;
@@ -59,24 +60,34 @@ function stageCover(game) {
 // laid by the real drift physics, speed lines on, two rivals in view.
 function stageDrift(game) {
   game.startRace();
+  game.phase = 'race';
+  game.countdownT = 0;
   const hairpin = game.track.corners.find((c) => c.name === 'ANCHOR HAIRPIN');
   const p = game.player;
-  placeOnTrack(game, p, hairpin.idx - 4, 620, 6);
-  p.angle += 0.5; // thrown sideways: velocity and heading disagree, so it drifts
+  // Gentle slide, not a wild one: a hard throw at 620 px/s slides the car
+  // 150+ px off the asphalt into the sand. At 380 px/s with a small sideways
+  // nudge the car lays real tyre marks and smoke and stays on the road.
+  placeOnTrack(game, p, hairpin.idx - 6, 380, -10);
+  p.angle += 0.15; // thrown sideways a little: velocity and heading disagree, so it drifts
   p.totalProg = 8734 + p.prog; p.prog += 8734;
   p.lap = 2; p.nextCheckpoint = 2;
   p.lastLap = 63.1; p.bestLap = 61.2;
   game.raceTime = 47.2;
   game.cars.forEach((car, i) => {
     if (car.isPlayer) return;
-    placeOnTrack(game, car, hairpin.idx - 34 - i * 12, 560, i % 2 === 0 ? -28 : 28);
-    car.totalProg = p.totalProg - 300 - i * 120;
+    if (i === 0) { // one rival just past the apex, in frame ahead of the player
+      placeOnTrack(game, car, hairpin.idx + 10, 420, 12);
+      car.totalProg = p.totalProg + 120;
+    } else { // the rest right behind, in frame on the approach
+      placeOnTrack(game, car, hairpin.idx - 16 - (i - 1) * 7, 400, (i % 2 === 0 ? -26 : 26));
+      car.totalProg = p.totalProg - 200 - (i - 1) * 100;
+    }
   });
   game.computePositions();
   game.cameraMode = 'chase';
   game.cameraLock = null;
   game.message = 'ANCHOR HAIRPIN'; game.messageT = 2.5;
-  runSteps(game, 42, { steer: 0.85, throttle: 0.7, brake: 0, drift: true });
+  runSteps(game, 20, { steer: 0.5, throttle: 0.6, brake: 0, drift: true });
   game.renderer.cam.x = p.x + Math.cos(p.angle) * 120;
   game.renderer.cam.y = p.y + Math.sin(p.angle) * 120;
   game.renderer.cam.zoom = 0.95;
@@ -87,9 +98,11 @@ function stageStart(game) {
   game.startRace();
   game.phase = 'countdown';
   game.countdownT = 1.35; // two red lights lit
+  game.freezeCountdown = true; // hold the lights for the screenshot
   game.cameraMode = 'chase';
   const p = game.player;
   game.cameraLock = { x: p.x + Math.cos(p.angle) * 150, y: p.y + Math.sin(p.angle) * 150 - 60, zoom: 0.8 };
+  game.renderer.cam.x = game.cameraLock.x; game.renderer.cam.y = game.cameraLock.y; game.renderer.cam.zoom = game.cameraLock.zoom;
   game.message = ''; game.messageT = 0;
 }
 

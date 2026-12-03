@@ -1,39 +1,59 @@
 // track.js — the Ember Coast circuit: a closed Catmull-Rom centerline sampled into
 // a ribbon of road points, with corner names, boost pads, bridge and tunnel zones.
-// The loop is a coast "hook": beach straight, tight Anchor hairpin, market chicane,
-// big Sunset Sweeper, Bay Bridge over the north sea, a hook curl, and a cliff
-// cutting (Terowongan Tebing) on the return road. All distances in world pixels.
+// The loop is a coast hook: beach straight, tight Anchor hairpin, east rise,
+// Bay Bridge over the north sea, Sunset Sweeper, market chicane down the west
+// leg, and a cliff cutting (Terowongan Tebing). All distances in world pixels.
 export const WORLD_W = 2600;
 export const WORLD_H = 1800;
 export const ROAD_HALF = 56; // half the asphalt width
 export const SAMPLES_PER_SEGMENT = 24;
 
 // Control points around the loop, in driving order (Normal direction).
+// One simple ring — no leg ever doubles back, so no road can cross or touch
+// another: beach straight, Anchor hairpin, east rise, Bay Bridge, Sunset
+// Sweeper, then the market chicane down the west leg and back to the beach.
 const CONTROL = [
-  [450, 1480], [1300, 1490], [2050, 1460], [2330, 1330], [2400, 1120],
-  [2260, 1000], [1800, 950], [1300, 940], [1020, 900], [900, 740],
-  [990, 570], [700, 380], [1000, 300], [1500, 290], [2000, 300],
-  [2280, 380], [2400, 600], [2260, 780], [1500, 780], [800, 880],
-  [620, 1050], [560, 1280],
+  [700, 1550], [1500, 1550], [2150, 1520], [2380, 1380], [2440, 1180],
+  [2340, 1000], [2250, 700], [2100, 450], [1950, 380], [1700, 320], [1200, 300],
+  [900, 320], [650, 350], [560, 420], [520, 500], [520, 700], [600, 900],
+  [540, 1030], [600, 1170], [560, 1400],
 ];
 
 // Named corners: a label and the world point it sits on.
 const CORNER_DEFS = [
-  { name: 'BEACH STRAIGHT', sub: 'Start / Finish', x: 900, y: 1490 },
-  { name: 'ANCHOR HAIRPIN', sub: 'Brake early — 180°', x: 2400, y: 1120 },
-  { name: 'CHICANE PASAR', sub: 'Left-right flick', x: 950, y: 800 },
-  { name: 'SUNSET SWEEPER', sub: 'Flat-out sweeper', x: 700, y: 380 },
-  { name: 'BAY BRIDGE', sub: 'Over the north sea', x: 1500, y: 290 },
-  { name: 'TIKUNGAN KAIT', sub: 'The hook curl', x: 2400, y: 600 },
-  { name: 'TEROWONGAN TEBING', sub: 'Cliff cutting', x: 1150, y: 780 },
+  { name: 'BEACH STRAIGHT', sub: 'Start / Finish', x: 1500, y: 1550 },
+  { name: 'ANCHOR HAIRPIN', sub: 'Brake early — 180°', x: 2440, y: 1180 },
+  { name: 'CHICANE PASAR', sub: 'Left-right flick', x: 560, y: 1100 },
+  { name: 'SUNSET SWEEPER', sub: 'Flat-out sweeper', x: 600, y: 450 },
+  { name: 'BAY BRIDGE', sub: 'Over the north sea', x: 1500, y: 300 },
+  { name: 'TIKUNGAN KAIT', sub: 'The hook up the east side', x: 2250, y: 700 },
+  { name: 'TEROWONGAN TEBING', sub: 'Cliff cutting', x: 550, y: 850 },
 ];
 
 // Boost pads sit at these fractions of a lap.
-const PAD_FRACTIONS = [0.06, 0.42, 0.62];
+const PAD_FRACTIONS = [0.06, 0.44, 0.58];
 
+// Centripetal Catmull-Rom: each segment is parameterised by the square root
+// of its chord length, so a short segment beside a long one cannot overshoot
+// into a cusp or a loop (the uniform version folded at the west U-turn).
+// t runs 0..1 across the p1 -> p2 segment; the result is a point [x, y].
 function catmull(p0, p1, p2, p3, t) {
-  const t2 = t * t, t3 = t2 * t;
-  return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+  const lerpPt = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+  const d01 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+  const d12 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+  const d23 = Math.hypot(p3[0] - p2[0], p3[1] - p2[1]);
+  const t0 = 0;
+  const t1 = t0 + Math.pow(Math.max(d01, 1e-6), 0.5);
+  const t2 = t1 + Math.pow(Math.max(d12, 1e-6), 0.5);
+  const t3 = t2 + Math.pow(Math.max(d23, 1e-6), 0.5);
+  const tt = t1 + t * (t2 - t1);
+  const div = (a, b) => (b - a) === 0 ? 1 : (b - a);
+  const A1 = lerpPt(p0, p1, (tt - t0) / div(t0, t1));
+  const A2 = lerpPt(p1, p2, (tt - t1) / div(t1, t2));
+  const A3 = lerpPt(p2, p3, (tt - t2) / div(t2, t3));
+  const B1 = lerpPt(A1, A2, (tt - t0) / div(t0, t2));
+  const B2 = lerpPt(A2, A3, (tt - t1) / div(t1, t3));
+  return lerpPt(B1, B2, (tt - t1) / div(t1, t2));
 }
 
 function dist2(ax, ay, bx, by) { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
@@ -49,7 +69,8 @@ export function buildTrack(reverse = false) {
     const p2 = CONTROL[(i + 1) % n], p3 = CONTROL[(i + 2) % n];
     for (let k = 0; k < SAMPLES_PER_SEGMENT; k++) {
       const t = k / SAMPLES_PER_SEGMENT;
-      raw.push({ x: catmull(p0[0], p1[0], p2[0], p3[0], t), y: catmull(p0[1], p1[1], p2[1], p3[1], t) });
+      const pt = catmull(p0, p1, p2, p3, t);
+      raw.push({ x: pt[0], y: pt[1] });
     }
   }
   if (reverse) raw.reverse();
