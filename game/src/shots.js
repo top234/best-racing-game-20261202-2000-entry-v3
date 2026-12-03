@@ -41,8 +41,9 @@ function stageCover(game) {
   placeOnTrack(game, p, 42, 780, -10);
   p.totalProg = 700; p.prog = 700;
   p.lap = 1; p.nextCheckpoint = 1;
-  p.lastLap = 61.83; p.bestLap = 61.2;
-  game.raceTime = 62.4;
+  // Lap 1, so no completed lap yet: LAST/BEST stay blank, TIME is mid-lap.
+  p.lastLap = 0; p.bestLap = 0;
+  game.raceTime = 8.4;
   game.cars.forEach((car, i) => {
     if (car.isPlayer) return;
     placeOnTrack(game, car, 34 - i * 4, 740 - i * 8, i % 2 === 0 ? -30 : 30);
@@ -71,8 +72,9 @@ function stageDrift(game) {
   p.angle += 0.15; // thrown sideways a little: velocity and heading disagree, so it drifts
   p.totalProg = 8734 + p.prog; p.prog += 8734;
   p.lap = 2; p.nextCheckpoint = 2;
-  p.lastLap = 63.1; p.bestLap = 61.2;
-  game.raceTime = 47.2;
+  // Lap 1 took 17.42 s (the real sim lap is ~17-18 s); 8.2 s into lap 2.
+  p.lastLap = 17.42; p.bestLap = 16.85;
+  game.raceTime = 25.6;
   game.cars.forEach((car, i) => {
     if (car.isPlayer) return;
     if (i === 0) { // one rival just past the apex, in frame ahead of the player
